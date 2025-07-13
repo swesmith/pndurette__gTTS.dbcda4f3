@@ -72,6 +72,20 @@ def _fallback_deprecated_lang(lang):
 
     """
 
+    for fallback_lang, deprecated_langs in deprecated.items():
+        if lang.lower() in deprecated_langs:
+            msg = (
+                "'{}' has been deprecated, falling back to '{}'. "
+                "This fallback will be removed in a future version."
+            ).format(lang, fallback_lang)
+
+            warn(msg, DeprecationWarning)
+            log.warning(msg)
+
+            return fallback_lang
+
+    return lang
+
     deprecated = {
         # '<fallback>': [<list of deprecated langs>]
         "en": [
@@ -95,17 +109,3 @@ def _fallback_deprecated_lang(lang):
         "zh-CN": ["zh-cn"],
         "zh-TW": ["zh-tw"],
     }
-
-    for fallback_lang, deprecated_langs in deprecated.items():
-        if lang.lower() in deprecated_langs:
-            msg = (
-                "'{}' has been deprecated, falling back to '{}'. "
-                "This fallback will be removed in a future version."
-            ).format(lang, fallback_lang)
-
-            warn(msg, DeprecationWarning)
-            log.warning(msg)
-
-            return fallback_lang
-
-    return lang
