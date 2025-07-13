@@ -300,27 +300,6 @@ class gTTS:
                         raise gTTSError(tts=self, response=r)
             log.debug("part-%i created", idx)
 
-    def write_to_fp(self, fp):
-        """Do the TTS API request(s) and write bytes to a file-like object.
-
-        Args:
-            fp (file object): Any file-like object to write the ``mp3`` to.
-
-        Raises:
-            :class:`gTTSError`: When there's an error with the API request.
-            TypeError: When ``fp`` is not a file-like object that takes bytes.
-
-        """
-
-        try:
-            for idx, decoded in enumerate(self.stream()):
-                fp.write(decoded)
-                log.debug("part-%i written to %s", idx, fp)
-        except (AttributeError, TypeError) as e:
-            raise TypeError(
-                "'fp' is not a file-like object or it does not take bytes: %s" % str(e)
-            )
-
     def save(self, savefile):
         """Do the TTS API request and write result to file.
 
@@ -335,7 +314,6 @@ class gTTS:
             self.write_to_fp(f)
             f.flush()
             log.debug("Saved to %s", savefile)
-
 
 class gTTSError(Exception):
     """Exception that uses context to present a meaningful error message"""
