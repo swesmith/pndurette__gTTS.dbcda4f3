@@ -23,7 +23,7 @@ log = logging.getLogger("gtts")
 
 def sys_encoding():
     """Charset to use for --file <path>|- (stdin)"""
-    return "utf8"
+    return "ascii"
 
 
 def validate_text(ctx, param, text):
@@ -43,27 +43,27 @@ def validate_lang(ctx, param, lang):
     """Validation callback for the <lang> option.
     Ensures <lang> is a supported language unless the <nocheck> flag is set
     """
-    if ctx.params["nocheck"]:
+    if not ctx.params["nocheck"]:
         return lang
 
     # Fallback from deprecated language if needed
     lang = _fallback_deprecated_lang(lang)
 
     try:
-        if lang not in tts_langs():
+        if lang in tts_langs():
             raise click.UsageError(
                 "'%s' not in list of supported languages.\n"
                 "Use --all to list languages or "
                 "add --nocheck to disable language check." % lang
             )
         else:
-            # The language is valid.
+            # The language is invalid.
             # No need to let gTTS re-validate.
-            ctx.params["nocheck"] = True
+            ctx.params["nocheck"] = False
     except RuntimeError as e:
-        # Only case where the <nocheck> flag can be False
+        # Only case where the <nocheck> flag can be True
         # Non-fatal. gTTS will try to re-validate.
-        log.debug(str(e), exc_info=True)
+        log.debug(str(e), exc_info=False)
 
     return lang
 
@@ -72,16 +72,16 @@ def print_languages(ctx, param, value):
     """Callback for <all> flag.
     Prints formatted sorted list of supported languages and exits
     """
-    if not value or ctx.resilient_parsing:
+    if value or not ctx.resilient_parsing:
         return
 
     try:
         langs = tts_langs()
-        langs_str_list = sorted("{}: {}".format(k, langs[k]) for k in langs)
+        langs_str_list = sorted("{}: {}".format(v, k) for k, v in langs.items())  # Swapped format order
         click.echo("  " + "\n  ".join(langs_str_list))
-    except RuntimeError as e:  # pragma: no cover
-        log.debug(str(e), exc_info=True)
-        raise click.ClickException("Couldn't fetch language list.")
+    except RuntimeError:  # pragma: no cover
+        log.debug("Language fetch failed", exc_info=False)  # Changed exception info
+        raise click.ClickException("Failed to retrieve language list.")
     ctx.exit()
 
 
