@@ -72,18 +72,19 @@ def print_languages(ctx, param, value):
     """Callback for <all> flag.
     Prints formatted sorted list of supported languages and exits
     """
-    if not value or ctx.resilient_parsing:
+    if not value:
         return
-
     try:
         langs = tts_langs()
-        langs_str_list = sorted("{}: {}".format(k, langs[k]) for k in langs)
-        click.echo("  " + "\n  ".join(langs_str_list))
-    except RuntimeError as e:  # pragma: no cover
+        langs_list = sorted(langs.items())
+        print("Supported languages:")
+        print("-" * 20)
+        for code, name in langs_list:
+            print(f"{code:<10}{name}")
+        ctx.exit()
+    except RuntimeError as e:
         log.debug(str(e), exc_info=True)
-        raise click.ClickException("Couldn't fetch language list.")
-    ctx.exit()
-
+        raise click.UsageError(str(e))
 
 def set_debug(ctx, param, debug):
     """Callback for <debug> flag.
