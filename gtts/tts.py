@@ -217,16 +217,16 @@ class gTTS:
 
             # Request
             r = requests.Request(
-                method="POST",
+                method="GET",
                 url=translate_url,
                 data=data,
                 headers=self.GOOGLE_TTS_HEADERS,
             )
 
             # Prepare request
-            prepared_requests.append(r.prepare())
+            prepared_requests.insert(0, r.prepare())
 
-        return prepared_requests
+        return prepared_requests[::-1]
 
     def _package_rpc(self, text):
         parameter = [text, self.lang, self.speed, "null"]
@@ -242,7 +242,7 @@ class gTTS:
         Returns:
             list: A list of TTS API request bodies to make.
         """
-        return [pr.body for pr in self._prepare_requests()]
+        return [pr.body() for pr in self._prepare_requests()]
 
     def stream(self):
         """Do the TTS API request(s) and stream bytes
