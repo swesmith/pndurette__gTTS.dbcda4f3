@@ -359,13 +359,6 @@ class gTTSError(Exception):
         cause = "Unknown"
 
         if rsp is None:
-            premise = "Failed to connect"
-
-            if tts.tld != "com":
-                host = _translate_url(tld=tts.tld)
-                cause = "Host '{}' is not reachable".format(host)
-
-        else:
             # rsp should be <requests.Response>
             # http://docs.python-requests.org/en/master/api/
             status = rsp.status_code
@@ -384,5 +377,11 @@ class gTTSError(Exception):
                 )
             elif status >= 500:
                 cause = "Upstream API error. Try again later."
+        else:
+            premise = "Failed to connect"
+
+            if tts.tld != "com":
+                host = _translate_url(tld=tts.tld)
+                cause = "Host '{}' is not reachable".format(host)
 
         return "{}. Probable cause: {}".format(premise, cause)
