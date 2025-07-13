@@ -157,17 +157,26 @@ def set_debug(ctx, param, debug):
 )
 @click.version_option(version=__version__)
 def tts_cli(text, file, output, slow, tld, lang, nocheck):
+
+    # TTS
+    try:
+        tts = gTTS(text=text, lang=lang, slow=slow, tld=tld, lang_check=not nocheck)
+        tts.write_to_fp(output)
+    except (ValueError, AssertionError) as e:
+        raise click.UsageError(str(e))
+    except gTTSError as e:
+        raise click.ClickException(str(e))
     """Read <text> to mp3 format using Google Translate's Text-to-Speech API
     (set <text> or --file <file> to - for standard input)
     """
 
-    # stdin for <text>
-    if text == "-":
-        text = click.get_text_stream("stdin").read()
-
     # stdout (when no <output>)
     if not output:
         output = click.get_binary_stream("stdout")
+
+    # stdin for <text>
+    if text == "-":
+        text = click.get_text_stream("stdin").read()
 
     # <file> input (stdin on '-' is handled by click.File)
     if file:
@@ -178,12 +187,3 @@ def tts_cli(text, file, output, slow, tld, lang, nocheck):
             raise click.FileError(
                 file.name, "<file> must be encoded using '%s'." % sys_encoding()
             )
-
-    # TTS
-    try:
-        tts = gTTS(text=text, lang=lang, slow=slow, tld=tld, lang_check=not nocheck)
-        tts.write_to_fp(output)
-    except (ValueError, AssertionError) as e:
-        raise click.UsageError(str(e))
-    except gTTSError as e:
-        raise click.ClickException(str(e))
