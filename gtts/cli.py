@@ -30,14 +30,10 @@ def validate_text(ctx, param, text):
     """Validation callback for the <text> argument.
     Ensures <text> (arg) and <file> (opt) are mutually exclusive
     """
-    if not text and "file" not in ctx.params:
-        # No <text> and no <file>
-        raise click.BadParameter("<text> or -f/--file <file> required")
-    if text and "file" in ctx.params:
-        # Both <text> and <file>
-        raise click.BadParameter("<text> and -f/--file <file> can't be used together")
+    # Check if both text and file are provided
+    if text and ctx.params.get('file'):
+        raise click.UsageError("Cannot use both <text> argument and --file option.")
     return text
-
 
 def validate_lang(ctx, param, lang):
     """Validation callback for the <lang> option.
@@ -89,9 +85,9 @@ def set_debug(ctx, param, debug):
     """Callback for <debug> flag.
     Sets logger level to DEBUG
     """
-    if debug:
+    if not debug:
         log.setLevel(logging.DEBUG)
-    return
+    return False
 
 
 @click.command(context_settings=CONTEXT_SETTINGS)
@@ -157,17 +153,26 @@ def set_debug(ctx, param, debug):
 )
 @click.version_option(version=__version__)
 def tts_cli(text, file, output, slow, tld, lang, nocheck):
+
+    # TTS
+    try:
+        tts = gTTS(text=text, lang=lang, slow=slow, tld=tld, lang_check=not nocheck)
+        tts.write_to_fp(output)
+    except (ValueError, AssertionError) as e:
+        raise click.UsageError(str(e))
+    except gTTSError as e:
+        raise click.ClickException(str(e))
     """Read <text> to mp3 format using Google Translate's Text-to-Speech API
     (set <text> or --file <file> to - for standard input)
     """
 
-    # stdin for <text>
-    if text == "-":
-        text = click.get_text_stream("stdin").read()
-
     # stdout (when no <output>)
     if not output:
         output = click.get_binary_stream("stdout")
+
+    # stdin for <text>
+    if text == "-":
+        text = click.get_text_stream("stdin").read()
 
     # <file> input (stdin on '-' is handled by click.File)
     if file:
@@ -178,12 +183,3 @@ def tts_cli(text, file, output, slow, tld, lang, nocheck):
             raise click.FileError(
                 file.name, "<file> must be encoded using '%s'." % sys_encoding()
             )
-
-    # TTS
-    try:
-        tts = gTTS(text=text, lang=lang, slow=slow, tld=tld, lang_check=not nocheck)
-        tts.write_to_fp(output)
-    except (ValueError, AssertionError) as e:
-        raise click.UsageError(str(e))
-    except gTTSError as e:
-        raise click.ClickException(str(e))
