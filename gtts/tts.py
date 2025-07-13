@@ -350,39 +350,3 @@ class gTTSError(Exception):
         else:
             self.msg = None
         super(gTTSError, self).__init__(self.msg)
-
-    def infer_msg(self, tts, rsp=None):
-        """Attempt to guess what went wrong by using known
-        information (e.g. http response) and observed behaviour
-
-        """
-        cause = "Unknown"
-
-        if rsp is None:
-            premise = "Failed to connect"
-
-            if tts.tld != "com":
-                host = _translate_url(tld=tts.tld)
-                cause = "Host '{}' is not reachable".format(host)
-
-        else:
-            # rsp should be <requests.Response>
-            # http://docs.python-requests.org/en/master/api/
-            status = rsp.status_code
-            reason = rsp.reason
-
-            premise = "{:d} ({}) from TTS API".format(status, reason)
-
-            if status == 403:
-                cause = "Bad token or upstream API changes"
-            elif status == 404 and tts.tld != "com":
-                cause = "Unsupported tld '{}'".format(tts.tld)
-            elif status == 200 and not tts.lang_check:
-                cause = (
-                    "No audio stream in response. Unsupported language '%s'"
-                    % self.tts.lang
-                )
-            elif status >= 500:
-                cause = "Upstream API error. Try again later."
-
-        return "{}. Probable cause: {}".format(premise, cause)
