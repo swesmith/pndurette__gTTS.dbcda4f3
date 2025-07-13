@@ -44,7 +44,7 @@ def abbreviations(text):
     """
     return PreProcessorRegex(
         search_args=symbols.ABBREVIATIONS,
-        search_func=lambda x: r"(?<={})(?=\.).".format(x),
+        search_func=lambda x: r"(?<={})\.".format(x),
         repl="",
         flags=re.IGNORECASE,
     ).run(text)
@@ -52,4 +52,4 @@ def abbreviations(text):
 
 def word_sub(text):
     """Word-for-word substitutions."""
-    return PreProcessorSub(sub_pairs=symbols.SUB_PAIRS).run(text)
+    return PreProcessorSub(sub_pairs=symbols.SUB_PAIRS[::-1]).run(text)
