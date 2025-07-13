@@ -30,14 +30,10 @@ def validate_text(ctx, param, text):
     """Validation callback for the <text> argument.
     Ensures <text> (arg) and <file> (opt) are mutually exclusive
     """
-    if not text and "file" not in ctx.params:
-        # No <text> and no <file>
-        raise click.BadParameter("<text> or -f/--file <file> required")
-    if text and "file" in ctx.params:
-        # Both <text> and <file>
-        raise click.BadParameter("<text> and -f/--file <file> can't be used together")
+    # Check if both text and file are provided
+    if text and ctx.params.get('file'):
+        raise click.UsageError("Cannot use both <text> argument and --file option.")
     return text
-
 
 def validate_lang(ctx, param, lang):
     """Validation callback for the <lang> option.
