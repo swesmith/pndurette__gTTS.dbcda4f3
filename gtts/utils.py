@@ -32,26 +32,26 @@ def _minimize(the_string, delim, max_size):
     ``max_size``.
 
     """
-    # Remove `delim` from start of `the_string`
-    # i.e. prevent a recursive infinite loop on `the_string[0:0]`
-    # if `the_string` starts with `delim` and is larger than `max_size`
-    if the_string.startswith(delim):
-        the_string = the_string[len(delim):]
-
-    if len(the_string) > max_size:
-        try:
-            # Find the highest index of `delim` in `the_string[0:max_size]`
-            # i.e. `the_string` will be cut in half on `delim` index
-            idx = the_string.rindex(delim, 0, max_size)
-        except ValueError:
-            # `delim` not found in `the_string`, index becomes `max_size`
-            # i.e. `the_string` will be cut in half arbitrarily on `max_size`
-            idx = max_size
-        # Call itself again for `the_string[idx:]`
-        return [the_string[:idx]] + _minimize(the_string[idx:], delim, max_size)
-    else:
+    # Base case: if the string is empty or smaller than max_size, return it as a single token
+    if not the_string or len(the_string) <= max_size:
         return [the_string]
-
+    
+    # Find the highest position of the delimiter within max_size
+    highest_idx = the_string[:max_size].rfind(delim)
+    
+    # If delimiter not found within max_size, force split at max_size
+    if highest_idx == -1:
+        highest_idx = max_size
+    else:
+        # Include the delimiter in the first chunk
+        highest_idx += len(delim)
+    
+    # Split the string at the determined position
+    first_chunk = the_string[:highest_idx]
+    rest = the_string[highest_idx:]
+    
+    # Recursively process the rest of the string
+    return [first_chunk] + _minimize(rest, delim, max_size)
 
 def _clean_tokens(tokens):
     """Clean a list of strings
