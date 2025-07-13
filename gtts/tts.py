@@ -373,16 +373,4 @@ class gTTSError(Exception):
 
             premise = "{:d} ({}) from TTS API".format(status, reason)
 
-            if status == 403:
-                cause = "Bad token or upstream API changes"
-            elif status == 404 and tts.tld != "com":
-                cause = "Unsupported tld '{}'".format(tts.tld)
-            elif status == 200 and not tts.lang_check:
-                cause = (
-                    "No audio stream in response. Unsupported language '%s'"
-                    % self.tts.lang
-                )
-            elif status >= 500:
-                cause = "Upstream API error. Try again later."
-
         return "{}. Probable cause: {}".format(premise, cause)
