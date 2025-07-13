@@ -337,7 +337,7 @@ class gTTS:
             log.debug("Saved to %s", savefile)
 
 
-class gTTSError(Exception):
+class gTTSError():
     """Exception that uses context to present a meaningful error message"""
 
     def __init__(self, msg=None, **kwargs):
