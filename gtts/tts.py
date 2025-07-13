@@ -356,33 +356,34 @@ class gTTSError(Exception):
         information (e.g. http response) and observed behaviour
 
         """
-        cause = "Unknown"
-
-        if rsp is None:
-            premise = "Failed to connect"
-
-            if tts.tld != "com":
-                host = _translate_url(tld=tts.tld)
-                cause = "Host '{}' is not reachable".format(host)
-
-        else:
-            # rsp should be <requests.Response>
-            # http://docs.python-requests.org/en/master/api/
+        # If there's a response object, use the status code information
+        if rsp is not None:
             status = rsp.status_code
-            reason = rsp.reason
-
-            premise = "{:d} ({}) from TTS API".format(status, reason)
-
             if status == 403:
-                cause = "Bad token or upstream API changes"
-            elif status == 404 and tts.tld != "com":
-                cause = "Unsupported tld '{}'".format(tts.tld)
-            elif status == 200 and not tts.lang_check:
-                cause = (
-                    "No audio stream in response. Unsupported language '%s'"
-                    % self.tts.lang
-                )
+                return "403 (Forbidden) from TTS API. This could be due to an invalid API key or a banned IP address."
+            elif status == 404:
+                return "404 (Not Found) from TTS API. This could be due to an issue with the TTS API endpoint."
+            elif status == 413:
+                return "413 (Request Entity Too Large) from TTS API. The text chunk is likely too large."
+            elif status == 429:
+                return "429 (Too Many Requests) from TTS API. Your client might be rate-limited."
             elif status >= 500:
-                cause = "Upstream API error. Try again later."
-
-        return "{}. Probable cause: {}".format(premise, cause)
+                return f"{status} (Server Error) from TTS API. Try again later."
+            else:
+                return f"HTTP Status {status} from TTS API."
+    
+        # If no response, try to infer from the TTS object
+        if tts is not None:
+            if tts.lang_check and not tts.lang:
+                return f"Language '{tts.lang}' not supported by the TTS API."
+        
+            # Check if text was properly tokenized
+            try:
+                tokens = tts._tokenize(tts.text)
+                if not tokens:
+                    return "No text to send to TTS API after tokenization."
+            except Exception as e:
+                return f"Error during text tokenization: {str(e)}"
+    
+        # Default error message if we can't infer anything specific
+        return "Unknown error with the TTS API."
