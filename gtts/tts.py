@@ -165,34 +165,33 @@ class gTTS:
         self.timeout = timeout
 
     def _tokenize(self, text):
-        # Pre-clean
-        text = text.strip()
-
-        # Apply pre-processors
-        for pp in self.pre_processor_funcs:
-            log.debug("pre-processing: %s", pp)
-            text = pp(text)
-
-        if len(text) <= self.GOOGLE_TTS_MAX_CHARS:
-            return _clean_tokens([text])
-
+        """Tokenize the given text into smaller parts.
+    
+        This method processes the input text through pre-processor functions,
+        tokenizes it, cleans the tokens, and minimizes them to fit within
+        the Google TTS API character limit.
+    
+        Args:
+            text (string): The text to tokenize.
+        
+        Returns:
+            list: A list of strings, each less than or equal to
+                the maximum character limit for the Google TTS API.
+        """
+        # Apply all pre-processor functions
+        for pp_func in self.pre_processor_funcs:
+            text = pp_func(text)
+    
         # Tokenize
-        log.debug("tokenizing: %s", self.tokenizer_func)
         tokens = self.tokenizer_func(text)
-
-        # Clean
+    
+        # Clean tokens
         tokens = _clean_tokens(tokens)
-
-        # Minimize
-        min_tokens = []
-        for t in tokens:
-            min_tokens += _minimize(t, " ", self.GOOGLE_TTS_MAX_CHARS)
-
-        # Filter empty tokens, post-minimize
-        tokens = [t for t in min_tokens if t]
-
-        return tokens
-
+    
+        # Minimize tokens to ensure they don't exceed the maximum character limit
+        minimized_tokens = _minimize(tokens, self.GOOGLE_TTS_MAX_CHARS)
+    
+        return minimized_tokens
     def _prepare_requests(self):
         """Created the TTS API the request(s) without sending them.
 
