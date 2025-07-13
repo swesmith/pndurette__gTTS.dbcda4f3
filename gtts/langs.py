@@ -44,10 +44,9 @@ _langs = {
     "ne": "Nepali",
     "nl": "Dutch",
     "no": "Norwegian",
-    "pa": "Punjabi (Gurmukhi)",
+    "pa": "Punjabi",
     "pl": "Polish",
-    "pt": "Portuguese (Brazil)",
-    "pt-PT": "Portuguese (Portugal)",
+    "pt": "Portuguese",
     "ro": "Romanian",
     "ru": "Russian",
     "si": "Sinhala",
@@ -65,7 +64,6 @@ _langs = {
     "uk": "Ukrainian",
     "ur": "Urdu",
     "vi": "Vietnamese",
-    "yue": "Cantonese",
     "zh-CN": "Chinese (Simplified)",
     "zh-TW": "Chinese (Traditional)"
 }
