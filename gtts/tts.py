@@ -251,55 +251,52 @@ class gTTS:
             :class:`gTTSError`: When there's an error with the API request.
 
         """
-        # When disabling ssl verify in requests (for proxies and firewalls),
-        # urllib3 prints an insecure warning on stdout. We disable that.
-        try:
-            requests.packages.urllib3.disable_warnings(
-                requests.packages.urllib3.exceptions.InsecureRequestWarning
-            )
-        except:
-            pass
-
+        # Get the prepared requests
         prepared_requests = self._prepare_requests()
-        for idx, pr in enumerate(prepared_requests):
+    
+        # Create a session
+        session = requests.Session()
+    
+        for idx, request in enumerate(prepared_requests):
+            # Send the request
             try:
-                with requests.Session() as s:
-                    # Send request
-                    r = s.send(
-                        request=pr,
-                        verify=False,
-                        proxies=urllib.request.getproxies(),
-                        timeout=self.timeout,
-                    )
-
-                log.debug("headers-%i: %s", idx, r.request.headers)
-                log.debug("url-%i: %s", idx, r.request.url)
-                log.debug("status-%i: %s", idx, r.status_code)
-
-                r.raise_for_status()
-            except requests.exceptions.HTTPError as e:  # pragma: no cover
-                # Request successful, bad response
-                log.debug(str(e))
-                raise gTTSError(tts=self, response=r)
-            except requests.exceptions.RequestException as e:  # pragma: no cover
+                response = session.send(request, timeout=self.timeout)
+            except requests.exceptions.RequestException as e:
                 # Request failed
-                log.debug(str(e))
-                raise gTTSError(tts=self)
-
-            # Write
-            for line in r.iter_lines(chunk_size=1024):
-                decoded_line = line.decode("utf-8")
-                if "jQ1olc" in decoded_line:
-                    audio_search = re.search(r'jQ1olc","\[\\"(.*)\\"]', decoded_line)
-                    if audio_search:
-                        as_bytes = audio_search.group(1).encode("ascii")
-                        yield base64.b64decode(as_bytes)
-                    else:
-                        # Request successful, good response,
-                        # no audio stream in response
-                        raise gTTSError(tts=self, response=r)
-            log.debug("part-%i created", idx)
-
+                raise gTTSError(tts=self) from e
+            
+            log.debug("response.status_code: %s", response.status_code)
+            log.debug("response.headers: %s", response.headers)
+        
+            if response.status_code != 200:
+                # Request failed
+                raise gTTSError(tts=self, response=response)
+            
+            # Extract the audio data from the response
+            # The response format is a JSON-like structure with the audio data encoded in base64
+            try:
+                # Find the base64 encoded audio data in the response
+                # The pattern looks for parts that match the base64 encoded audio data
+                audio_search = re.search(r'base64,(.*?)"', response.text)
+                if not audio_search:
+                    raise ValueError("Could not find base64-encoded audio content")
+                
+                # Extract and decode the audio data
+                audio_data = audio_search.group(1)
+                decoded_audio = base64.b64decode(audio_data)
+            
+                log.debug("part-%i: %s bytes", idx, len(decoded_audio))
+            
+                # Yield the decoded audio data
+                yield decoded_audio
+            
+            except (ValueError, TypeError) as e:
+                # Failed to extract the audio data
+                raise gTTSError(
+                    "Failed to extract audio data from response: {}".format(str(e)),
+                    tts=self,
+                    response=response
+                ) from e
     def write_to_fp(self, fp):
         """Do the TTS API request(s) and write bytes to a file-like object.
 
