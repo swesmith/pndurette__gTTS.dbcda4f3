@@ -160,30 +160,41 @@ def tts_cli(text, file, output, slow, tld, lang, nocheck):
     """Read <text> to mp3 format using Google Translate's Text-to-Speech API
     (set <text> or --file <file> to - for standard input)
     """
-
-    # stdin for <text>
-    if text == "-":
-        text = click.get_text_stream("stdin").read()
-
-    # stdout (when no <output>)
-    if not output:
-        output = click.get_binary_stream("stdout")
-
-    # <file> input (stdin on '-' is handled by click.File)
+    # Get text from argument or file
     if file:
-        try:
-            text = file.read()
-        except UnicodeDecodeError as e:  # pragma: no cover
-            log.debug(str(e), exc_info=True)
-            raise click.FileError(
-                file.name, "<file> must be encoded using '%s'." % sys_encoding()
-            )
+        text_to_speak = file.read()
+    else:
+        text_to_speak = text
 
-    # TTS
+    # Create gTTS object
     try:
-        tts = gTTS(text=text, lang=lang, slow=slow, tld=tld, lang_check=not nocheck)
-        tts.write_to_fp(output)
+        tts = gTTS(
+            text=text_to_speak,
+            lang=lang,
+            slow=slow,
+            tld=tld,
+            lang_check=not nocheck
+        )
+        
+        # Write to output file or stdout
+        if output:
+            tts.write_to_fp(output)
+            log.debug("Written to %s", output.name)
+        else:
+            import sys
+            import os
+            # Write to stdout
+            if os.name == 'nt':
+                # Windows needs binary stdout
+                import msvcrt
+                msvcrt.setmode(sys.stdout.fileno(), os.O_BINARY)
+            tts.write_to_fp(sys.stdout.buffer)
+            
     except (ValueError, AssertionError) as e:
+        # Usually happens with language issues or empty text
+        log.debug(str(e), exc_info=True)
         raise click.UsageError(str(e))
     except gTTSError as e:
-        raise click.ClickException(str(e))
+        # gTTS-specific errors
+        log.debug(str(e), exc_info=True)
+        raise click.UsageError(str(e))
