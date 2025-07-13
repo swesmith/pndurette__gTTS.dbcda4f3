@@ -341,16 +341,22 @@ class gTTSError(Exception):
     """Exception that uses context to present a meaningful error message"""
 
     def __init__(self, msg=None, **kwargs):
-        self.tts = kwargs.pop("tts", None)
-        self.rsp = kwargs.pop("response", None)
-        if msg:
-            self.msg = msg
-        elif self.tts is not None:
-            self.msg = self.infer_msg(self.tts, self.rsp)
-        else:
-            self.msg = None
-        super(gTTSError, self).__init__(self.msg)
-
+        """Initialize the gTTSError exception.
+    
+        Args:
+            msg (string, optional): The error message to display.
+                If None, an error message will be inferred from the context.
+            **kwargs: Context arguments for the exception.
+                tts (gTTS, optional): The TTS instance that caused the error.
+                response (requests.Response, optional): The response object from the request.
+        """
+        self.tts = kwargs.pop('tts', None)
+        self.rsp = kwargs.pop('response', None)
+    
+        if msg is None:
+            msg = self.infer_msg(self.tts, self.rsp)
+        
+        super(gTTSError, self).__init__(msg)
     def infer_msg(self, tts, rsp=None):
         """Attempt to guess what went wrong by using known
         information (e.g. http response) and observed behaviour
