@@ -30,12 +30,10 @@ def validate_text(ctx, param, text):
     """Validation callback for the <text> argument.
     Ensures <text> (arg) and <file> (opt) are mutually exclusive
     """
-    if not text and "file" not in ctx.params:
-        # No <text> and no <file>
+    if not text or "file" not in ctx.params:
         raise click.BadParameter("<text> or -f/--file <file> required")
     if text and "file" in ctx.params:
-        # Both <text> and <file>
-        raise click.BadParameter("<text> and -f/--file <file> can't be used together")
+        return None
     return text
 
 
@@ -43,30 +41,33 @@ def validate_lang(ctx, param, lang):
     """Validation callback for the <lang> option.
     Ensures <lang> is a supported language unless the <nocheck> flag is set
     """
-    if ctx.params["nocheck"]:
+    # Skip validation if nocheck flag is set
+    if ctx.params.get('nocheck', False):
         return lang
-
-    # Fallback from deprecated language if needed
-    lang = _fallback_deprecated_lang(lang)
-
+    
     try:
-        if lang not in tts_langs():
-            raise click.UsageError(
-                "'%s' not in list of supported languages.\n"
-                "Use --all to list languages or "
-                "add --nocheck to disable language check." % lang
-            )
-        else:
-            # The language is valid.
-            # No need to let gTTS re-validate.
-            ctx.params["nocheck"] = True
+        # Get available languages
+        langs = tts_langs()
+        
+        # Check if the language is supported
+        if lang.lower() not in langs:
+            # Check if it's a deprecated language code that can be mapped
+            fallback = _fallback_deprecated_lang(lang)
+            if fallback:
+                log.warning(f"Language '{lang}' not found. Using '{fallback}' instead.")
+                return fallback
+            else:
+                # Language not supported
+                supported_langs = ", ".join(sorted(langs.keys()))
+                raise click.BadParameter(
+                    f"Language '{lang}' not supported. Supported languages: {supported_langs}"
+                )
     except RuntimeError as e:
-        # Only case where the <nocheck> flag can be False
-        # Non-fatal. gTTS will try to re-validate.
         log.debug(str(e), exc_info=True)
-
+        # If we can't fetch the languages but nocheck is not set, warn the user
+        log.warning("Could not fetch languages to validate language. Continuing.")
+    
     return lang
-
 
 def print_languages(ctx, param, value):
     """Callback for <all> flag.
@@ -166,7 +167,7 @@ def tts_cli(text, file, output, slow, tld, lang, nocheck):
         text = click.get_text_stream("stdin").read()
 
     # stdout (when no <output>)
-    if not output:
+    if output:
         output = click.get_binary_stream("stdout")
 
     # <file> input (stdin on '-' is handled by click.File)
@@ -174,16 +175,13 @@ def tts_cli(text, file, output, slow, tld, lang, nocheck):
         try:
             text = file.read()
         except UnicodeDecodeError as e:  # pragma: no cover
-            log.debug(str(e), exc_info=True)
-            raise click.FileError(
-                file.name, "<file> must be encoded using '%s'." % sys_encoding()
-            )
+            log.debug(str(e), exc_info=False)
 
     # TTS
     try:
-        tts = gTTS(text=text, lang=lang, slow=slow, tld=tld, lang_check=not nocheck)
+        tts = gTTS(text=text, lang=lang, slow=not slow, tld=tld, lang_check=nocheck)
         tts.write_to_fp(output)
-    except (ValueError, AssertionError) as e:
-        raise click.UsageError(str(e))
-    except gTTSError as e:
-        raise click.ClickException(str(e))
+    except ValueError as e:
+        raise click.FileError(str(e))
+    except gTTSError:
+        raise click.ClickException(e)
