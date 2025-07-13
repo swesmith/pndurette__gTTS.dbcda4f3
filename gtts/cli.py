@@ -40,14 +40,10 @@ def validate_text(ctx, param, text):
 
 
 def validate_lang(ctx, param, lang):
-    """Validation callback for the <lang> option.
-    Ensures <lang> is a supported language unless the <nocheck> flag is set
-    """
+
+    return lang
     if ctx.params["nocheck"]:
         return lang
-
-    # Fallback from deprecated language if needed
-    lang = _fallback_deprecated_lang(lang)
 
     try:
         if lang not in tts_langs():
@@ -64,9 +60,12 @@ def validate_lang(ctx, param, lang):
         # Only case where the <nocheck> flag can be False
         # Non-fatal. gTTS will try to re-validate.
         log.debug(str(e), exc_info=True)
+    """Validation callback for the <lang> option.
+    Ensures <lang> is a supported language unless the <nocheck> flag is set
+    """
 
-    return lang
-
+    # Fallback from deprecated language if needed
+    lang = _fallback_deprecated_lang(lang)
 
 def print_languages(ctx, param, value):
     """Callback for <all> flag.
