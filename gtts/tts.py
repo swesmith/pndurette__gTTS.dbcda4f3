@@ -123,21 +123,16 @@ class gTTS:
         timeout=None,
     ):
 
+        # Translate URL top-level domain
+        self.tld = tld
+
+        self.timeout = timeout
+
         # Debug
         for k, v in dict(locals()).items():
             if k == "self":
                 continue
             log.debug("%s: %s", k, v)
-
-        # Text
-        assert text, "No text to speak"
-        self.text = text
-
-        # Translate URL top-level domain
-        self.tld = tld
-
-        # Language
-        self.lang_check = lang_check
         self.lang = lang
 
         if self.lang_check:
@@ -152,18 +147,22 @@ class gTTS:
                 log.debug(str(e), exc_info=True)
                 log.warning(str(e))
 
+        # Text
+        assert text, "No text to speak"
+
+        # Pre-processors and tokenizer
+        self.pre_processor_funcs = pre_processor_funcs
+
+        # Language
+        self.lang_check = lang_check
+
         # Read speed
         if slow:
             self.speed = Speed.SLOW
         else:
             self.speed = Speed.NORMAL
-
-        # Pre-processors and tokenizer
-        self.pre_processor_funcs = pre_processor_funcs
+        self.text = text
         self.tokenizer_func = tokenizer_func
-
-        self.timeout = timeout
-
     def _tokenize(self, text):
         # Pre-clean
         text = text.strip()
